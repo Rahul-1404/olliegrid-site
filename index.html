@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grid — Coordination layer for AI agent teams</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    * { font-family: 'Inter', sans-serif; }
+    code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    :root {
+      --accent: #00ff87;
+      --accent-dim: rgba(0, 255, 135, 0.12);
+      --bg: #0a0a0a;
+      --bg-card: #111111;
+      --bg-card-hover: #161616;
+      --border: rgba(255,255,255,0.07);
+      --text-muted: #6b7280;
+    }
+
+    body { background: var(--bg); color: #e5e7eb; }
+
+    .accent { color: var(--accent); }
+    .accent-bg { background: var(--accent); }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* Glow */
+    .hero-glow {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,255,135,0.06) 0%, transparent 70%);
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0,255,135,0.2); }
+      50% { box-shadow: 0 0 20px 4px rgba(0,255,135,0.1); }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .fade-up { animation: fadeUp 0.6s ease forwards; }
+    .fade-up-delay-1 { animation: fadeUp 0.6s ease 0.1s forwards; opacity: 0; }
+    .fade-up-delay-2 { animation: fadeUp 0.6s ease 0.2s forwards; opacity: 0; }
+    .fade-up-delay-3 { animation: fadeUp 0.6s ease 0.3s forwards; opacity: 0; }
+    .fade-up-delay-4 { animation: fadeUp 0.6s ease 0.4s forwards; opacity: 0; }
+
+    .cursor-blink::after {
+      content: '|';
+      animation: blink 1s ease infinite;
+      color: var(--accent);
+      margin-left: 2px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .card:hover {
+      border-color: rgba(0,255,135,0.2);
+      background: var(--bg-card-hover);
+    }
+
+    /* Code block */
+    .code-block {
+      background: #0d1117;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    /* Badge */
+    .badge {
+      background: rgba(0,255,135,0.1);
+      border: 1px solid rgba(0,255,135,0.2);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 100px;
+    }
+
+    /* Input */
+    .email-input {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: #e5e7eb;
+      transition: border-color 0.2s;
+    }
+    .email-input:focus {
+      outline: none;
+      border-color: rgba(0,255,135,0.4);
+    }
+    .email-input::placeholder { color: #4b5563; }
+
+    /* CTA button */
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      border-radius: 8px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Nav */
+    nav {
+      background: rgba(10,10,10,0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Separator line */
+    .sep { border-color: var(--border); }
+
+    /* Diagram */
+    .diagram-node {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+    .diagram-node.active { border-color: rgba(0,255,135,0.4); color: var(--accent); }
+    .diagram-arrow { color: #374151; font-size: 18px; }
+
+    /* Scroll bar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+
+  <!-- Nav -->
+  <nav class="fixed top-0 left-0 right-0 z-50">
+    <div class="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5"/>
+          <rect x="11" y="1" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5" opacity="0.5"/>
+          <rect x="1" y="11" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5" opacity="0.5"/>
+          <rect x="11" y="11" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5" opacity="0.3"/>
+        </svg>
+        <span class="font-semibold text-white tracking-tight">Grid</span>
+        <span class="badge ml-2">Beta</span>
+      </div>
+      <a href="#waitlist" class="btn-primary text-sm px-4 py-2 hidden sm:block">Join Waitlist</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="relative pt-32 pb-24 px-6">
+    <div class="hero-glow"></div>
+    <div class="max-w-4xl mx-auto text-center relative z-10">
+
+      <div class="inline-flex items-center gap-2 badge mb-8 fade-up">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+        Built for teams shipping AI at speed
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-[1.08] mb-6 fade-up-delay-1">
+        The coordination layer<br/>
+        <span class="accent">for teams running AI agents</span>
+      </h1>
+
+      <p class="text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed mb-10 fade-up-delay-2">
+        Grid captures every decision your agents make, detects conflicts before they happen,
+        and routes approvals to the right human. Your agents ship fast. You stay in control.
+      </p>
+
+      <!-- Waitlist CTA -->
+      <div id="waitlist" class="fade-up-delay-3">
+        <form class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onsubmit="handleSubmit(event)">
+          <input
+            type="email"
+            placeholder="you@company.com"
+            required
+            class="email-input flex-1 px-4 py-3 text-sm"
+            id="email-input"
+          />
+          <button type="submit" class="btn-primary px-6 py-3 text-sm whitespace-nowrap" id="submit-btn">
+            Join Waitlist
+          </button>
+        </form>
+        <p class="text-xs text-gray-600 mt-3">No spam. Early access notification only.</p>
+      </div>
+
+      <!-- Mini diagram -->
+      <div class="mt-16 fade-up-delay-4">
+        <div class="code-block p-5 max-w-xl mx-auto text-left">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-3 h-3 rounded-full bg-red-500/60"></div>
+            <div class="w-3 h-3 rounded-full bg-yellow-500/60"></div>
+            <div class="w-3 h-3 rounded-full bg-green-500/60"></div>
+            <span class="text-gray-600 text-xs ml-2">grid_check_conflicts</span>
+          </div>
+          <div class="space-y-1.5 text-gray-400">
+            <div><span class="text-blue-400">agent_a</span> declared: <span class="accent">postgres</span> for database</div>
+            <div><span class="text-purple-400">agent_b</span> is about to use: <span class="text-red-400">mysql</span></div>
+            <div class="mt-3 pt-3 border-t border-gray-800">
+              <span class="text-yellow-400">⚠ conflict detected</span> <span class="text-gray-600">→ routing to approval drawer</span>
+            </div>
+            <div class="mt-1"><span class="accent">✓ resolved</span> <span class="text-gray-600">by rahul@company.com • 14s ago</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="sep max-w-6xl mx-auto" />
+
+  <!-- Features -->
+  <section class="py-24 px-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-4">
+          What Grid gives you
+        </h2>
+        <p class="text-gray-500 max-w-xl mx-auto">Three primitives that make agent teams safe to run at scale.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+
+        <!-- Feature 1 -->
+        <div class="card p-7">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style="background: rgba(0,255,135,0.1); border: 1px solid rgba(0,255,135,0.2);">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <circle cx="9" cy="3" r="2" stroke="#00ff87" stroke-width="1.5"/>
+              <circle cx="3" cy="14" r="2" stroke="#00ff87" stroke-width="1.5"/>
+              <circle cx="15" cy="14" r="2" stroke="#00ff87" stroke-width="1.5"/>
+              <line x1="9" y1="5" x2="4.5" y2="12" stroke="#00ff87" stroke-width="1.5" opacity="0.5"/>
+              <line x1="9" y1="5" x2="13.5" y2="12" stroke="#00ff87" stroke-width="1.5" opacity="0.5"/>
+            </svg>
+          </div>
+          <h3 class="text-white font-semibold text-lg mb-3">Decision Graph</h3>
+          <p class="text-gray-500 text-sm leading-relaxed mb-4">
+            Every agent decision becomes a typed, queryable node. No more lost context across sessions.
+          </p>
+          <div class="code-block p-3 text-xs text-gray-500">
+            <div><span class="text-blue-400">grid_declare</span>(<span class="accent">"database"</span>, <span class="accent">"postgres"</span>)</div>
+            <div class="text-gray-600 mt-1">→ stored, indexed, queryable</div>
+          </div>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="card p-7">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.15);">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M9 2L16 15H2L9 2Z" stroke="#ef4444" stroke-width="1.5" stroke-linejoin="round"/>
+              <line x1="9" y1="7" x2="9" y2="11" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="9" cy="13.5" r="0.5" fill="#ef4444" stroke="#ef4444"/>
+            </svg>
+          </div>
+          <h3 class="text-white font-semibold text-lg mb-3">Conflict Detection</h3>
+          <p class="text-gray-500 text-sm leading-relaxed mb-4">
+            When two agents are about to make contradictory decisions, Grid catches it before damage is done.
+          </p>
+          <div class="code-block p-3 text-xs text-gray-500">
+            <div><span class="text-red-400">⚠ conflict</span>: agents A + B</div>
+            <div class="text-gray-600 mt-1">same file, different decisions</div>
+          </div>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="card p-7">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style="background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.15);">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <rect x="2" y="4" width="14" height="10" rx="2" stroke="#8b5cf6" stroke-width="1.5"/>
+              <line x1="6" y1="4" x2="6" y2="14" stroke="#8b5cf6" stroke-width="1.5" opacity="0.4"/>
+              <circle cx="4" cy="9" r="1" fill="#8b5cf6"/>
+            </svg>
+          </div>
+          <h3 class="text-white font-semibold text-lg mb-3">Approval Drawer</h3>
+          <p class="text-gray-500 text-sm leading-relaxed mb-4">
+            Agents ping humans when they hit a decision they can't make alone. You stay in control.
+          </p>
+          <div class="code-block p-3 text-xs text-gray-500">
+            <div><span class="text-purple-400">grid_request_approval</span></div>
+            <div class="text-gray-600 mt-1">→ your phone in &lt;2s</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <hr class="sep max-w-6xl mx-auto" />
+
+  <!-- How it works -->
+  <section class="py-24 px-6">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl font-bold text-white tracking-tight mb-4">How it works</h2>
+        <p class="text-gray-500">Zero config. Drops into your existing agent setup.</p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="card p-6 flex gap-5 items-start">
+          <div class="text-2xl font-black accent mono shrink-0 w-8">01</div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">Grid daemon watches your sessions</h4>
+            <p class="text-gray-500 text-sm">Monitors <code class="text-gray-300 bg-white/5 px-1 rounded">~/.claude/projects/*/sessions/*.jsonl</code> — no agent code changes needed.</p>
+          </div>
+        </div>
+        <div class="card p-6 flex gap-5 items-start">
+          <div class="text-2xl font-black accent mono shrink-0 w-8">02</div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">Decisions are extracted automatically</h4>
+            <p class="text-gray-500 text-sm">Haiku-grade LLM extracts typed decisions in real time. Architecture choices, file ownership, API contracts — all structured.</p>
+          </div>
+        </div>
+        <div class="card p-6 flex gap-5 items-start">
+          <div class="text-2xl font-black accent mono shrink-0 w-8">03</div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">Conflicts caught before they ship</h4>
+            <p class="text-gray-500 text-sm">Deterministic rules fire when two agents touch the same artifact with conflicting intent. No LLM needed for detection.</p>
+          </div>
+        </div>
+        <div class="card p-6 flex gap-5 items-start">
+          <div class="text-2xl font-black accent mono shrink-0 w-8">04</div>
+          <div>
+            <h4 class="text-white font-semibold mb-1">You decide, agents continue</h4>
+            <p class="text-gray-500 text-sm">Approval Drawer routes to your phone. One tap. The agent resumes. Five MCP tools give you full programmatic control.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="sep max-w-6xl mx-auto" />
+
+  <!-- Social proof -->
+  <section class="py-20 px-6">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="text-gray-600 text-sm uppercase tracking-widest mb-4 font-medium">Who this is for</p>
+      <blockquote class="text-2xl text-white font-medium leading-relaxed mb-8">
+        "The bottleneck is no longer what you can build — it's what you choose to build."
+      </blockquote>
+      <p class="text-gray-500 text-sm">
+        Built for engineering teams that run multiple Claude, GPT, or custom agents in parallel and need
+        to keep them from stepping on each other.
+      </p>
+      <div class="flex justify-center gap-8 mt-10 flex-wrap">
+        <div class="text-center">
+          <div class="text-2xl font-bold text-white">5</div>
+          <div class="text-gray-600 text-xs mt-1">MCP tools</div>
+        </div>
+        <div class="text-center">
+          <div class="text-2xl font-bold text-white">&lt;2s</div>
+          <div class="text-gray-600 text-xs mt-1">conflict detection</div>
+        </div>
+        <div class="text-center">
+          <div class="text-2xl font-bold text-white">0</div>
+          <div class="text-gray-600 text-xs mt-1">config changes needed</div>
+        </div>
+        <div class="text-center">
+          <div class="text-2xl font-bold accent">↑</div>
+          <div class="text-gray-600 text-xs mt-1">agent throughput</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="sep max-w-6xl mx-auto" />
+
+  <!-- Bottom CTA -->
+  <section class="py-24 px-6">
+    <div class="max-w-xl mx-auto text-center">
+      <h2 class="text-3xl font-bold text-white mb-4">Ready to coordinate your agents?</h2>
+      <p class="text-gray-500 mb-8">Join the waitlist. Early access launching soon.</p>
+      <form class="flex flex-col sm:flex-row gap-3" onsubmit="handleSubmit(event)">
+        <input
+          type="email"
+          placeholder="you@company.com"
+          required
+          class="email-input flex-1 px-4 py-3 text-sm"
+          id="email-input-2"
+        />
+        <button type="submit" class="btn-primary px-6 py-3 text-sm whitespace-nowrap">
+          Get Early Access
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t py-10 px-6" style="border-color: var(--border);">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+          <rect x="1" y="1" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5"/>
+          <rect x="11" y="1" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5" opacity="0.5"/>
+          <rect x="1" y="11" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5" opacity="0.5"/>
+          <rect x="11" y="11" width="8" height="8" rx="2" stroke="#00ff87" stroke-width="1.5" opacity="0.3"/>
+        </svg>
+        <span class="text-gray-600 text-sm">olliegrid.com</span>
+      </div>
+      <p class="text-gray-700 text-xs">© 2026 Ollie Labs. All rights reserved.</p>
+      <div class="flex gap-4 text-xs text-gray-700">
+        <a href="mailto:rahul@olliegrid.com" class="hover:text-gray-400 transition-colors">rahul@olliegrid.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function handleSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const btn = form.querySelector('button[type="submit"]');
+      const input = form.querySelector('input[type="email"]');
+
+      btn.textContent = 'You\'re on the list ✓';
+      btn.style.background = '#052';
+      btn.style.color = '#00ff87';
+      input.value = '';
+      input.placeholder = 'Thanks! We\'ll be in touch.';
+
+      setTimeout(() => {
+        btn.textContent = form.id === 'bottom' ? 'Get Early Access' : 'Join Waitlist';
+        btn.style.background = '';
+        btn.style.color = '';
+        input.placeholder = 'you@company.com';
+      }, 4000);
+    }
+
+    // Intersection Observer for scroll animations
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.card').forEach(card => {
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(16px)';
+      card.style.transition = 'opacity 0.5s ease, transform 0.5s ease, border-color 0.2s, background 0.2s';
+      observer.observe(card);
+    });
+  </script>
+</body>
+</html>
